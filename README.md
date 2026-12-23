@@ -254,7 +254,7 @@ spec:
 mvn clean test -Drevision=26.8.4 -Djava.version=21
 ```
 
-The tests also run during the build. They check that the providers implement the API of the Keycloak version given by `revision`.
+The tests also run during the build. They check the exported client, secret, issuer, redirect URL and cookie secret, and that the providers implement the API of the Keycloak version given by `revision`.
 
 ### Building for Different Keycloak Versions
 
