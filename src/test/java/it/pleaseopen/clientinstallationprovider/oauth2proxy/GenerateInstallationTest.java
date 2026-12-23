@@ -2,11 +2,13 @@ package it.pleaseopen.clientinstallationprovider.oauth2proxy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.net.URI;
+import java.util.Base64;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -82,6 +84,47 @@ class GenerateInstallationTest {
         String content = generate(provider, true);
 
         assertTrue(content.lines().noneMatch(line -> line.startsWith(secret)), content);
+    }
+
+    /** A bearer-only client without service account cannot log in: it has no secret to export. */
+    @ParameterizedTest
+    @MethodSource("providers")
+    void omitsSecretOfBearerOnlyClient(ClientInstallationProvider provider, String clientId, String issuer, String secret) {
+        when(client.isBearerOnly()).thenReturn(true);
+        String content = generate(provider, true);
+        assertTrue(content.lines().noneMatch(line -> line.startsWith(secret)), content);
+
+        when(client.isServiceAccountsEnabled()).thenReturn(true);
+        assertHasLine(generate(provider, true), secret + "\"" + SECRET + "\"");
+    }
+
+    @ParameterizedTest
+    @MethodSource("providers")
+    void exportsTheRedirectUrl(ClientInstallationProvider provider) {
+        String key = key(provider, "OAUTH2_PROXY_REDIRECT_URL=", "redirect_url = ");
+        assertHasLine(generate(provider, true), key + "\"https://YOUR_DOMAIN/oauth2/callback\"");
+
+        when(client.getRedirectUris()).thenReturn(Set.of("https://app.example.com/oauth2/callback"));
+        assertHasLine(generate(provider, true), key + "\"https://app.example.com/oauth2/callback\"");
+    }
+
+    /** oauth2-proxy requires a cookie secret of 16, 24 or 32 bytes. */
+    @ParameterizedTest
+    @MethodSource("providers")
+    void generatesANewCookieSecretEachTime(ClientInstallationProvider provider) {
+        String key = key(provider, "OAUTH2_PROXY_COOKIE_SECRET=", "cookie_secret = ");
+        String first = value(generate(provider, true), key);
+        assertEquals(32, Base64.getUrlDecoder().decode(first).length);
+        assertNotEquals(first, value(generate(provider, true), key));
+    }
+
+    private static String key(ClientInstallationProvider provider, String env, String config) {
+        return provider instanceof Oauth2proxyClientInstallationProvider ? env : config;
+    }
+
+    private static String value(String content, String key) {
+        String line = content.lines().filter(l -> l.startsWith(key)).findFirst().orElseThrow();
+        return line.substring(key.length()).replace("\"", "");
     }
 
     private String generate(ClientInstallationProvider provider, boolean includeSecrets) {
