@@ -24,7 +24,7 @@ Generates a complete OAuth2-Proxy configuration file with:
 
 ## Prerequisites
 
-- Keycloak 26.5.0 or later
+- Keycloak 26.8.3 or later
 - Java 21 or later
 - Maven 3.6 or later
 
@@ -33,8 +33,15 @@ Generates a complete OAuth2-Proxy configuration file with:
 ### 1. Build the Extension
 
 ```bash
-mvn clean install
+mvn clean install -Drevision=26.8.4 -Djava.version=21
 ```
+
+Both variables are required:
+
+- `revision`: the Keycloak version to build against, also used as the version of the generated JAR. It must match the version of your Keycloak server.
+- `java.version`: the target Java version.
+
+Keep the `clean` goal: when only `revision` changes, Maven does not recompile the sources, so an incompatibility with the new Keycloak version would only show up at runtime.
 
 This will generate a JAR file in the `deployments/` directory.
 
@@ -43,7 +50,7 @@ This will generate a JAR file in the `deployments/` directory.
 Copy the generated JAR file to your Keycloak `providers` directory:
 
 ```bash
-cp deployments/please-open.it-oauth2proxy-client-installation-provider-26.5.0-SNAPSHOT.jar \
+cp deployments/please-open.it-oauth2proxy-client-installation-provider-26.8.4-jar-with-dependencies.jar \
    /path/to/keycloak/providers/
 ```
 
@@ -242,18 +249,10 @@ spec:
 
 ### Building for Different Keycloak Versions
 
-Update the `keycloak.version` property in `pom.xml`:
-
-```xml
-<properties>
-    <keycloak.version>26.5.0</keycloak.version>
-</properties>
-```
-
-Then rebuild:
+Set `revision` to the target Keycloak version:
 
 ```bash
-mvn clean install
+mvn clean install -Drevision=26.8.3 -Djava.version=21
 ```
 
 ## Troubleshooting
