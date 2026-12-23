@@ -243,9 +243,18 @@ spec:
 │   └── Oauth2proxyConfigClientInstallationProvider.java  # Config file generator
 ├── src/main/resources/META-INF/services/
 │   └── org.keycloak.protocol.ClientInstallationProvider  # SPI registration
+├── src/test/java/                                        # Unit tests
 ├── pom.xml
 └── README.md
 ```
+
+### Running the Tests
+
+```bash
+mvn clean test -Drevision=26.8.4 -Djava.version=21
+```
+
+The tests also run during the build. They check that the providers implement the API of the Keycloak version given by `revision`.
 
 ### Building for Different Keycloak Versions
 
