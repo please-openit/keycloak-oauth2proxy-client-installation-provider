@@ -9,14 +9,13 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import org.keycloak.Config;
-import org.keycloak.authentication.ClientAuthenticator;
-import org.keycloak.authentication.ClientAuthenticatorFactory;
 import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.protocol.ClientInstallationProvider;
 import org.keycloak.protocol.oidc.OIDCLoginProtocol;
+import org.keycloak.services.managers.ClientInstallationUtils;
 
 
 /**
@@ -25,7 +24,7 @@ import org.keycloak.protocol.oidc.OIDCLoginProtocol;
  */
 public class Oauth2proxyClientInstallationProvider implements ClientInstallationProvider {
 @Override
-    public Response generateInstallation(KeycloakSession session, RealmModel realm, ClientModel client, URI baseUri) {
+    public Response generateInstallation(KeycloakSession session, RealmModel realm, ClientModel client, URI baseUri, boolean showSecrets) {
         StringBuilder envVars = new StringBuilder();
         
         // Provider configuration
@@ -38,7 +37,7 @@ public class Oauth2proxyClientInstallationProvider implements ClientInstallation
         
         // Client Secret (only for confidential clients)
         if (showClientCredentialsAdapterConfig(client)) {
-            Map<String, Object> adapterConfig = getClientCredentialsAdapterConfig(session, client);
+            Map<String, Object> adapterConfig = getClientCredentialsAdapterConfig(session, client, showSecrets);
             if (adapterConfig != null && adapterConfig.containsKey("secret")) {
                 envVars.append("OAUTH2_PROXY_CLIENT_SECRET=\"").append(adapterConfig.get("secret")).append("\"\n");
             }
@@ -117,10 +116,9 @@ public class Oauth2proxyClientInstallationProvider implements ClientInstallation
         return Response.ok(envVars.toString(), MediaType.TEXT_PLAIN_TYPE).build();
     }
 
-    public static Map<String, Object> getClientCredentialsAdapterConfig(KeycloakSession session, ClientModel client) {
-        String clientAuthenticator = client.getClientAuthenticatorType();
-        ClientAuthenticatorFactory authenticator = (ClientAuthenticatorFactory) session.getKeycloakSessionFactory().getProviderFactory(ClientAuthenticator.class, clientAuthenticator);
-        return authenticator.getAdapterConfiguration(session, client);
+    /** Keycloak replaces the secret values with asterisks when showSecrets is false. */
+    public static Map<String, Object> getClientCredentialsAdapterConfig(KeycloakSession session, ClientModel client, boolean showSecrets) {
+        return ClientInstallationUtils.getClientCredentialsAdapterConfig(session, client, showSecrets);
     }
 
 
